@@ -186,31 +186,41 @@ public void addRecord(String sql, Object... values) {
 
     return stayId;
 }
-   public void checkoutGuest(int stayId, int roomId) {
+   
+  public void checkoutGuest(int stayId, int roomNumber) {
 
-    String updateStay = "UPDATE stay SET check_out_time = datetime('now'), status='Checked-out' WHERE stay_id=?";
-    String updateRoom = "UPDATE rooms SET status='AVAILABLE' WHERE room_id=?";
+    String updateStay =
+        "UPDATE stay SET check_out_time = datetime('now'), status='Checked-out' WHERE stay_id=?";
+    String updateRoom =
+        "UPDATE rooms SET status='AVAILABLE' WHERE room_number=?";
 
     try (Connection conn = this.connectDB()) {
 
-        // Update stay
-        try (PreparedStatement pst1 = conn.prepareStatement(updateStay)) {
+        conn.setAutoCommit(false); // START TRANSACTION
+
+        try (PreparedStatement pst1 = conn.prepareStatement(updateStay);
+             PreparedStatement pst2 = conn.prepareStatement(updateRoom)) {
+
             pst1.setInt(1, stayId);
             pst1.executeUpdate();
-        }
 
-        // Update room
-        try (PreparedStatement pst2 = conn.prepareStatement(updateRoom)) {
-            pst2.setInt(1, roomId);
+            pst2.setInt(1, roomNumber);
             pst2.executeUpdate();
-        }
 
-        System.out.println("Checkout successful!");
+            conn.commit(); // SAVE BOTH
+
+            System.out.println("Checkout successful!");
+
+        } catch (SQLException e) {
+            conn.rollback();
+            System.out.println("Checkout error: " + e.getMessage());
+        }
 
     } catch (SQLException e) {
-        System.out.println("Checkout error: " + e.getMessage());
+        System.out.println("Connection error: " + e.getMessage());
     }
 }
+   
    public int getActiveStayIdByRoom(int roomId) {
 
     String sql = "SELECT stay_id FROM stay WHERE room_id=? AND status='Checked-in'";
@@ -233,6 +243,149 @@ public void addRecord(String sql, Object... values) {
 
     return stayId;
 }
+   
+  public int getAvailableRoomCount() {
+    String sql = "SELECT COUNT(*) FROM rooms WHERE status = 'AVAILABLE'";
+    int count = 0;
+
+    try (Connection conn = connectDB();
+         PreparedStatement pst = conn.prepareStatement(sql);
+         ResultSet rs = pst.executeQuery()) {
+
+        if (rs.next()) {
+            count = rs.getInt(1);
+        }
+
+    } catch (SQLException e) {
+        e.printStackTrace();
+    }
+
+    return count;
+}
+  
+ public int getTotalGuestsCheckedIn() {
+    String sql = "SELECT COUNT(*) FROM stay WHERE status = 'Checked-in'";
+    int count = 0;
+
+    try (Connection conn = connectDB();
+         PreparedStatement pst = conn.prepareStatement(sql);
+         ResultSet rs = pst.executeQuery()) {
+
+        if (rs.next()) {
+            count = rs.getInt(1);
+        }
+
+    } catch (SQLException e) {
+        e.printStackTrace();
+    }
+
+    return count;
+}
+    
+  public void updateRoomStatus(int roomNumber, String status) {
+    String sql = "UPDATE rooms SET status = ? WHERE room_number = ?";
+    try (Connection conn = connectDB();
+         PreparedStatement pst = conn.prepareStatement(sql)) {
+
+        pst.setString(1, status);
+        pst.setInt(2, roomNumber);
+        pst.executeUpdate();
+
+    } catch (SQLException e) {
+        e.printStackTrace();
+    }
+    
+}
+  
+  public double getTotalRevenue() {
+    double totalRevenue = 0;
+    String sql = "SELECT SUM(total_amount) AS total FROM stay";
+
+    try (Connection conn = connectDB();
+         PreparedStatement pst = conn.prepareStatement(sql);
+         java.sql.ResultSet rs = pst.executeQuery()) {
+
+        if (rs.next()) {
+            totalRevenue = rs.getDouble("total");
+        }
+
+    } catch (SQLException e) {
+        e.printStackTrace();
+    }
+
+    return totalRevenue;
+}
+  public double getStayPayment(int stayId) {
+
+    double amount = 0.0;
+
+    String sql = "SELECT total_amount FROM stay WHERE stay_id = ?";
+
+    try (Connection conn = connectDB();
+         PreparedStatement pst = conn.prepareStatement(sql)) {
+
+        pst.setInt(1, stayId);
+        ResultSet rs = pst.executeQuery();
+
+        if (rs.next()) {
+            amount = rs.getDouble("total_amount");
+        }
+
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+
+    return amount;
+}
+  
+  public int getShiftGuestCount(int shiftId) {
+
+    int total = 0;
+
+    String sql = "SELECT COUNT(*) AS total FROM stay " +
+                 "WHERE shift_id = ? AND status = 'Checked-out'";
+
+    try(Connection conn = connectDB();
+        PreparedStatement pst = conn.prepareStatement(sql)) {
+
+        pst.setInt(1, shiftId);
+        ResultSet rs = pst.executeQuery();
+
+        if(rs.next()) {
+            total = rs.getInt("total");
+        }
+
+    } catch(Exception e) {
+        e.printStackTrace();
+    }
+
+    return total;
+}
+  
+  public double getShiftRevenue(int shiftId) {
+
+    double total = 0;
+
+    String sql = "SELECT SUM(total_amount) AS total FROM stay " +
+                 "WHERE shift_id = ? AND status = 'Checked-out'";
+
+    try(Connection conn = connectDB();
+        PreparedStatement pst = conn.prepareStatement(sql)) {
+
+        pst.setInt(1, shiftId);
+        ResultSet rs = pst.executeQuery();
+
+        if(rs.next()) {
+            total = rs.getDouble("total");
+        }
+
+    } catch(Exception e) {
+        e.printStackTrace();
+    }
+
+    return total;
+}
+  
 
 }
     

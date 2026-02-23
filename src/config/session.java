@@ -16,6 +16,9 @@ public class session {
     private static String status;
     private static String fullname;
     private static int guest_id;
+    private static String username;
+    public static int totalGuests = 0;
+    public static double totalRevenue = 0;
 
     public static void setSession(int id, String userFullname, String userEmail, String userRole, String userStatus) {
         
@@ -48,22 +51,38 @@ public class session {
     public static String getStatus() {
         return status;
     }
+    
+    public static String getUsername() {
+        return username;
+    }
 
-    public static void clearSession() {
+   public static void clearSession() {
         userId = 0;
         email = null;
         role = null;
         status = null;
+        fullname = null;
+        username = null;
     }
-    
     
    
      public static int getGuestID(){
         return guest_id;
         
     }
-
-   
+     
+      public void reset() {
+        totalGuests = 0;
+        totalRevenue = 0.0;
+    }
 }
+     
+     
+
+     
+  
+  
+   
+
 
 

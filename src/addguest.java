@@ -1,5 +1,10 @@
 
 import config.config;
+import static config.config.connectDB;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JOptionPane;
@@ -21,15 +26,96 @@ public class addguest extends javax.swing.JDialog {
      */
     
     private int roomId;
+    private boolean checkInSuccessful = false;
+    private double roomPrice = 0;
+   
+   
+    
     public addguest(java.awt.Frame parent, boolean modal, int roomId) {
         super(parent, modal);
         initComponents();
         this.roomId = roomId;
+        updateTotalAmount(); 
+        jLabel8.setText("₱0");
+        
         
     }
     
-    
+    public boolean isCheckInSuccessful(int guestId, int roomId, int durationHours, double totalAmount) {
 
+    String sql = "INSERT INTO stay (guest_id, room_id, check_in_time, duration_hours, total_amount, status) " +
+                 "VALUES (?, ?, NOW(), ?, ?, 'Checked-in')";
+
+    try (Connection conn = connectDB();
+         PreparedStatement pst = conn.prepareStatement(sql)) {
+
+        pst.setInt(1, guestId);
+        pst.setInt(2, roomId);
+        pst.setInt(3, durationHours);
+        pst.setDouble(4, totalAmount);
+
+        int rowsInserted = pst.executeUpdate();
+
+        return rowsInserted > 0;  // true if inserted
+
+    } catch (SQLException e) {
+        e.printStackTrace();
+        return false;
+    }
+}
+  
+  public double getRoomPrice(int roomId) {
+
+    String sql = "SELECT price FROM rooms WHERE room_id = ?";
+    double price = 0;
+
+    try (Connection conn = connectDB();
+         PreparedStatement pst = conn.prepareStatement(sql)) {
+
+        pst.setInt(1, roomId);
+        ResultSet rs = pst.executeQuery();
+
+        if (rs.next()) {
+            price = rs.getDouble("price");
+        }
+
+    } catch (SQLException e) {
+        e.printStackTrace();
+    }
+
+    return price;
+}
+  
+    
+    private void updateTotalAmount() {
+    double totalAmount = 0;
+
+    String selectedDuration = (String) jComboBox1.getSelectedItem();
+
+    switch (selectedDuration) {
+        case "3 Hours - ₱220":
+            totalAmount = 220;
+            break;
+        case "12 Hours - ₱600":
+            totalAmount = 600;
+            break;
+        case "24 Hours - ₱899":
+            totalAmount = 899;
+            break;
+    }
+
+    if (jCheckBox1.isSelected()) {
+        totalAmount += 50;   // Extra Pillow / Blanket
+    }
+
+    if (jCheckBox2.isSelected()) {
+        totalAmount += 30;   // Towel
+    }
+
+    jLabel8.setText("₱" + totalAmount);
+}
+    
+    
     /**
      * This method is called from within the constructor to initialize the form.
      * WARNING: Do NOT modify this code. The content of this method is always
@@ -54,25 +140,32 @@ public class addguest extends javax.swing.JDialog {
         jLabel6 = new javax.swing.JLabel();
         jPanel3 = new javax.swing.JPanel();
         jLabel7 = new javax.swing.JLabel();
+        jLabel8 = new javax.swing.JLabel();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
 
         jPanel1.setBackground(new java.awt.Color(51, 51, 51));
+        jPanel1.setLayout(new org.netbeans.lib.awtextra.AbsoluteLayout());
 
         jLabel1.setForeground(new java.awt.Color(255, 255, 255));
         jLabel1.setText("Guest Name");
+        jPanel1.add(jLabel1, new org.netbeans.lib.awtextra.AbsoluteConstraints(51, 107, -1, -1));
+        jPanel1.add(guestname, new org.netbeans.lib.awtextra.AbsoluteConstraints(51, 136, 462, 42));
 
         validID.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 validIDActionPerformed(evt);
             }
         });
+        jPanel1.add(validID, new org.netbeans.lib.awtextra.AbsoluteConstraints(51, 223, 462, 43));
 
         jLabel2.setForeground(new java.awt.Color(255, 255, 255));
         jLabel2.setText("Valid ID Number");
+        jPanel1.add(jLabel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(51, 194, -1, -1));
 
         jLabel3.setForeground(new java.awt.Color(255, 255, 255));
         jLabel3.setText("Stay Duration");
+        jPanel1.add(jLabel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(51, 282, -1, -1));
 
         jComboBox1.setModel(new javax.swing.DefaultComboBoxModel<>(new String[] { "3 Hours - ₱220", "12 Hours - ₱600", "24 Hours - ₱899" }));
         jComboBox1.addActionListener(new java.awt.event.ActionListener() {
@@ -80,13 +173,21 @@ public class addguest extends javax.swing.JDialog {
                 jComboBox1ActionPerformed(evt);
             }
         });
+        jPanel1.add(jComboBox1, new org.netbeans.lib.awtextra.AbsoluteConstraints(51, 311, 214, 34));
 
         jLabel4.setForeground(new java.awt.Color(255, 255, 255));
         jLabel4.setText("Add-ons (Optional)");
+        jPanel1.add(jLabel4, new org.netbeans.lib.awtextra.AbsoluteConstraints(51, 361, -1, -1));
 
         jCheckBox1.setBackground(new java.awt.Color(51, 51, 51));
         jCheckBox1.setForeground(new java.awt.Color(255, 255, 255));
         jCheckBox1.setText("Extra Pillow / Blanket");
+        jCheckBox1.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                jCheckBox1ActionPerformed(evt);
+            }
+        });
+        jPanel1.add(jCheckBox1, new org.netbeans.lib.awtextra.AbsoluteConstraints(51, 393, -1, -1));
 
         jCheckBox2.setBackground(new java.awt.Color(51, 51, 51));
         jCheckBox2.setForeground(new java.awt.Color(255, 255, 255));
@@ -96,11 +197,13 @@ public class addguest extends javax.swing.JDialog {
                 jCheckBox2ActionPerformed(evt);
             }
         });
+        jPanel1.add(jCheckBox2, new org.netbeans.lib.awtextra.AbsoluteConstraints(51, 430, -1, -1));
 
         jLabel5.setFont(new java.awt.Font("Tahoma", 1, 24)); // NOI18N
         jLabel5.setForeground(new java.awt.Color(255, 255, 255));
         jLabel5.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         jLabel5.setText("CHECK IN FORM");
+        jPanel1.add(jLabel5, new org.netbeans.lib.awtextra.AbsoluteConstraints(0, 45, 571, -1));
 
         jLabel6.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         jLabel6.setText("CHECK IN GUEST");
@@ -114,91 +217,39 @@ public class addguest extends javax.swing.JDialog {
         jPanel2.setLayout(jPanel2Layout);
         jPanel2Layout.setHorizontalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jLabel6, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 220, Short.MAX_VALUE)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel2Layout.createSequentialGroup()
+                .addGap(0, 0, Short.MAX_VALUE)
+                .addComponent(jLabel6, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE))
         );
         jPanel2Layout.setVerticalGroup(
             jPanel2Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jLabel6, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, 52, Short.MAX_VALUE)
+            .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel2Layout.createSequentialGroup()
+                .addGap(0, 0, Short.MAX_VALUE)
+                .addComponent(jLabel6, javax.swing.GroupLayout.PREFERRED_SIZE, 52, javax.swing.GroupLayout.PREFERRED_SIZE))
         );
 
-        jLabel7.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        jLabel7.setText("CHECK OUT GUEST");
-        jLabel7.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseClicked(java.awt.event.MouseEvent evt) {
-                jLabel7MouseClicked(evt);
-            }
-        });
+        jPanel1.add(jPanel2, new org.netbeans.lib.awtextra.AbsoluteConstraints(180, 520, -1, -1));
 
         javax.swing.GroupLayout jPanel3Layout = new javax.swing.GroupLayout(jPanel3);
         jPanel3.setLayout(jPanel3Layout);
         jPanel3Layout.setHorizontalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jLabel7, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+            .addGap(0, 160, Short.MAX_VALUE)
         );
         jPanel3Layout.setVerticalGroup(
             jPanel3Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jLabel7, javax.swing.GroupLayout.DEFAULT_SIZE, 61, Short.MAX_VALUE)
+            .addGap(0, 0, Short.MAX_VALUE)
         );
 
-        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
-        jPanel1.setLayout(jPanel1Layout);
-        jPanel1Layout.setHorizontalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(jLabel5, javax.swing.GroupLayout.Alignment.TRAILING, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGap(51, 51, 51)
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(jLabel4)
-                            .addComponent(jComboBox1, javax.swing.GroupLayout.PREFERRED_SIZE, 214, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(jLabel3)
-                            .addComponent(jLabel2)
-                            .addComponent(jLabel1)
-                            .addComponent(jCheckBox2)
-                            .addComponent(jCheckBox1)))
-                    .addGroup(jPanel1Layout.createSequentialGroup()
-                        .addGap(129, 129, 129)
-                        .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING, false)
-                            .addComponent(jPanel2, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                            .addComponent(jPanel3, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))))
-                .addContainerGap(javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addGap(0, 51, Short.MAX_VALUE)
-                .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                    .addComponent(guestname, javax.swing.GroupLayout.PREFERRED_SIZE, 462, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(validID, javax.swing.GroupLayout.PREFERRED_SIZE, 462, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addContainerGap(58, Short.MAX_VALUE))
-        );
-        jPanel1Layout.setVerticalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(jPanel1Layout.createSequentialGroup()
-                .addGap(45, 45, 45)
-                .addComponent(jLabel5)
-                .addGap(33, 33, 33)
-                .addComponent(jLabel1)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(guestname, javax.swing.GroupLayout.PREFERRED_SIZE, 42, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(jLabel2)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(validID, javax.swing.GroupLayout.PREFERRED_SIZE, 43, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(jLabel3)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jComboBox1, javax.swing.GroupLayout.PREFERRED_SIZE, 34, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(jLabel4)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(jCheckBox1)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.UNRELATED)
-                .addComponent(jCheckBox2)
-                .addGap(18, 18, 18)
-                .addComponent(jPanel2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                .addComponent(jPanel3, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(39, 39, 39))
-        );
+        jPanel1.add(jPanel3, new org.netbeans.lib.awtextra.AbsoluteConstraints(300, 490, 160, 0));
+
+        jLabel7.setForeground(new java.awt.Color(255, 255, 255));
+        jLabel7.setText("TOTAL AMOUNT:");
+        jPanel1.add(jLabel7, new org.netbeans.lib.awtextra.AbsoluteConstraints(60, 470, -1, -1));
+
+        jLabel8.setFont(new java.awt.Font("Tahoma", 1, 18)); // NOI18N
+        jLabel8.setForeground(new java.awt.Color(255, 255, 255));
+        jPanel1.add(jLabel8, new org.netbeans.lib.awtextra.AbsoluteConstraints(160, 460, 110, 40));
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -210,9 +261,7 @@ public class addguest extends javax.swing.JDialog {
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addGroup(layout.createSequentialGroup()
-                .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addGap(0, 0, Short.MAX_VALUE))
+            .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, 600, javax.swing.GroupLayout.PREFERRED_SIZE)
         );
 
         pack();
@@ -224,7 +273,7 @@ public class addguest extends javax.swing.JDialog {
     }//GEN-LAST:event_jComboBox1ActionPerformed
 
     private void jCheckBox2ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jCheckBox2ActionPerformed
-        // TODO add your handling code here:
+         updateTotalAmount();        // TODO add your handling code here:
     }//GEN-LAST:event_jCheckBox2ActionPerformed
 
     private void validIDActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_validIDActionPerformed
@@ -232,10 +281,12 @@ public class addguest extends javax.swing.JDialog {
     }//GEN-LAST:event_validIDActionPerformed
 
     private void jLabel6MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jLabel6MouseClicked
-            try {
+        checkInSuccessful = true;
+       
+        
+        try {
         config con = new config(); 
 
-     
         String name = guestname.getText().trim();
         String idNumber = validID.getText().trim();
 
@@ -244,37 +295,39 @@ public class addguest extends javax.swing.JDialog {
             return;
         }
 
-   
         String selectedDuration = (String) jComboBox1.getSelectedItem();
         int durationId = -1;
-double totalAmount = 0;
+        double totalAmount = 0;
 
-switch(selectedDuration){
-    case "3 Hours - ₱220":
-        durationId = 1;
-        totalAmount = 220;
-        break;
-    case "12 Hours - ₱600":
-        durationId = 2;
-        totalAmount = 600;
-        break;
-    case "24 Hours - ₱899":
-        durationId = 3;
-        totalAmount = 899;
-        break;
+
+        switch(selectedDuration){
+            case "3 Hours - ₱220":
+                durationId = 1;
+                totalAmount = 220;
+                break;
+            case "12 Hours - ₱600":
+                durationId = 2;
+                totalAmount = 600;
+                break;
+            case "24 Hours - ₱899":
+                durationId = 3;
+                totalAmount = 899;
+                break;
 }
 
      
         java.util.List<Integer> addonIds = new java.util.ArrayList<>();
         if(jCheckBox1.isSelected()) totalAmount += 50;
         if(jCheckBox2.isSelected()) totalAmount += 30;
-
+        
+        
        
         int guestId = con.insertGuestAndGetID(name, idNumber);
         if(guestId == -1){
             JOptionPane.showMessageDialog(this, "Failed to insert guest.");
             return;
         }
+
 
         
       int stayId = con.insertStayAndGetID(guestId, roomId, durationId, totalAmount);
@@ -283,6 +336,8 @@ switch(selectedDuration){
             return;
         }
         
+        con.updateRoomStatus(roomId, "OCCUPIED");
+      
       
        
         String insertAddonSQL = "INSERT INTO stay_addons(stay_id, addon_id) VALUES(?, ?)";
@@ -292,6 +347,9 @@ switch(selectedDuration){
 
       
         JOptionPane.showMessageDialog(this, "Guest Checked In Successfully!");
+        
+        checkInSuccessful = true;
+        roomPrice = totalAmount;
 
    
         guestname.setText("");
@@ -305,18 +363,12 @@ switch(selectedDuration){
         e.printStackTrace();
         
     }
+        this.dispose();
     }//GEN-LAST:event_jLabel6MouseClicked
 
-    private void jLabel7MouseClicked(java.awt.event.MouseEvent evt) {//GEN-FIRST:event_jLabel7MouseClicked
- config con = new config();
-    int stayId = con.getActiveStayIdByRoom(roomId);
-    if(stayId != -1){
-        con.checkoutGuest(stayId, roomId);
-        JOptionPane.showMessageDialog(this, "Guest Checked Out Successfully!");
-    } else {
-        JOptionPane.showMessageDialog(this, "No active stay found for this room.");
-    }        // TODO add your handling code here:        // TODO add your handling code here:
-    }//GEN-LAST:event_jLabel7MouseClicked
+    private void jCheckBox1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_jCheckBox1ActionPerformed
+         updateTotalAmount();        // TODO add your handling code here:
+    }//GEN-LAST:event_jCheckBox1ActionPerformed
 
     /**
      * @param args the command line arguments
@@ -372,9 +424,17 @@ switch(selectedDuration){
     private javax.swing.JLabel jLabel5;
     private javax.swing.JLabel jLabel6;
     private javax.swing.JLabel jLabel7;
+    private javax.swing.JLabel jLabel8;
     private javax.swing.JPanel jPanel1;
     private javax.swing.JPanel jPanel2;
     private javax.swing.JPanel jPanel3;
     private javax.swing.JTextField validID;
     // End of variables declaration//GEN-END:variables
+
+   public boolean isCheckInSuccessful() {
+    return checkInSuccessful;
+}
+   public double getRoomPrice() {
+    return roomPrice;
+}
 }
